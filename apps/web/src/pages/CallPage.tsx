@@ -304,9 +304,7 @@ function openingFromRoute(network: NetworkInfo, route: CallRoute): Opening | nul
 function WalletGate({ network, wallet, children }: { network: NetworkInfo; wallet: WalletState; children: ReactNode }) {
   if (!wallet.account)
     return (
-      <p className="muted">
-        Connect a wallet (top right) to send the transaction. Any wallet can do it; you pay the gas.
-      </p>
+      <p className="muted">Connect a wallet (above) to send the transaction. Any wallet can do it; you pay the gas.</p>
     );
   if (wallet.chainId !== network.chainId) {
     return (
@@ -455,7 +453,7 @@ function RevealPanel({
       {matches ? (
         <div className="action-row">
           <WalletGate network={network} wallet={wallet}>
-            <button type="button" disabled={busy} onClick={() => void reveal()}>
+            <button type="button" className="primary" disabled={busy} onClick={() => void reveal()}>
               {busy ? 'Revealing…' : 'Reveal (public)'}
             </button>
           </WalletGate>

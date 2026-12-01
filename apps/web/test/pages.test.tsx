@@ -13,6 +13,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import type { Address, Hex, PublicClient } from 'viem';
 import { afterEach, describe, expect, it } from 'vitest';
 import fixtureJson from '../../../packages/core/test/fixtures/local-anvil-events.json';
+import { NetworkBanner, stepStates } from '../src/components/Chrome';
 import { PublicNotice } from '../src/components/common';
 import type { NetworkData } from '../src/data';
 import { CallPage } from '../src/pages/CallPage';
@@ -221,4 +222,42 @@ it('the public notice says what is public', () => {
   expect(screen.getByLabelText('What is public').textContent).toMatch(
     /Once a call is revealed, its asset, direction, prices and outcome are public for good/,
   );
+});
+
+describe('page chrome', () => {
+  const mainnet: NetworkInfo = {
+    ...network,
+    key: 'mainnet',
+    chainId: 1990,
+    name: 'QIE Mainnet',
+    proofOfCall: { address: '0x1A65F498f185faDe788204F1f67Be1aCAaE3E079', deployBlock: 12183721n, deployTx: null },
+  };
+
+  it('shows the mainnet banner with the chain id and the full contract address on mainnet only', () => {
+    render(<NetworkBanner network={mainnet} />);
+    const banner = screen.getByRole('note', { name: 'Network' });
+    expect(banner.className).toContain('banner--mainnet');
+    expect(screen.getByText('QIE MAINNET · 1990')).toBeTruthy();
+    expect(banner.querySelector('code')?.textContent).toBe('0x1A65F498f185faDe788204F1f67Be1aCAaE3E079');
+    expect(banner.textContent).not.toMatch(/testnet/i);
+  });
+
+  it('names the selected network on a test network, without the mainnet colour', () => {
+    render(<NetworkBanner network={{ ...network, key: 'testnet', chainId: 1983, name: 'QIE Testnet' }} />);
+    const banner = screen.getByRole('note', { name: 'Network' });
+    expect(banner.className).toBe('banner banner--bar');
+    expect(screen.getByText('QIE TESTNET · 1983')).toBeTruthy();
+    expect(banner.querySelector('code')?.textContent).toBe(fixture.contract);
+    cleanup();
+    render(<NetworkBanner network={{ ...network, proofOfCall: null }} />);
+    expect(screen.getByRole('note', { name: 'Network' }).textContent).toBe('LOCAL ANVIL · 31337 · not deployed yet');
+  });
+
+  it('drives the three steps from the wallet and the call in view', () => {
+    expect(stepStates({ connected: false, sealed: false, closed: false })).toEqual(['current', 'next', 'next']);
+    expect(stepStates({ connected: true, sealed: false, closed: false })).toEqual(['done', 'current', 'next']);
+    expect(stepStates({ connected: true, sealed: true, closed: false })).toEqual(['done', 'done', 'current']);
+    expect(stepStates({ connected: true, sealed: true, closed: true })).toEqual(['done', 'done', 'done']);
+    expect(stepStates({ connected: false, sealed: true, closed: true })).toEqual(['current', 'done', 'done']);
+  });
 });

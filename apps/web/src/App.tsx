@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
+import { callKey } from '@proof-of-call/core';
+import { AppBar, BrandFooter, HelpPanel, Hero, NetworkBanner, Steps, WalletBar } from './components/Chrome';
 import { Card, PublicNotice } from './components/common';
-import { Header } from './components/Header';
 import { useNetworkData } from './data';
 import { defaultNetwork, networkByChainId } from './networks';
-import { AboutPage } from './pages/AboutPage';
 import { CallPage } from './pages/CallPage';
 import { NetworkPage } from './pages/NetworkPage';
 import { PublisherPage } from './pages/PublisherPage';
@@ -30,8 +30,18 @@ export function App() {
     }
   }, [route]);
 
+  // The call in view, if any, drives the three-step strip.
+  const call =
+    route.page === 'call' ? data.index?.calls.get(callKey(route.route.publisher, route.route.callId)) : undefined;
+  const progress = {
+    connected: wallet.account !== null,
+    sealed: call !== undefined,
+    closed: !!call && (!!call.revealed || !!call.expired),
+  };
+
   let body;
-  if (route.page === 'about') body = <AboutPage />;
+  if (route.page === 'about')
+    body = null; // the help panel, open on this route, is the page
   else if (chainId !== undefined && !network)
     body = <Card title="Unknown network">This app knows no deployment for chain id {chainId}.</Card>;
   else if (!network) body = <Card title="No network configured">This build contains no deployment records.</Card>;
@@ -48,13 +58,17 @@ export function App() {
 
   return (
     <>
-      <Header network={network} wallet={wallet} />
-      <main className="main">{body}</main>
-      <footer className="footer">
+      {network ? <NetworkBanner network={network} /> : null}
+      <main>
+        <AppBar />
+        <Hero network={network} />
+        <Steps progress={progress} />
+        <HelpPanel open={route.page === 'about'} />
+        <WalletBar network={network} wallet={wallet} />
+        {body}
         <PublicNotice />
-        <div className="footer-row">
-          <span className="credit">HUMANOID-TRADERS · RUNECLAW</span>
-          <p className="muted footer-meta">
+        <BrandFooter>
+          <p className="footer-meta">
             {data.source === 'wallet'
               ? 'Data read through your wallet’s connection.'
               : data.source === 'rpc' && network
@@ -67,8 +81,8 @@ export function App() {
               </button>
             ) : null}
           </p>
-        </div>
-      </footer>
+        </BrandFooter>
+      </main>
     </>
   );
 }

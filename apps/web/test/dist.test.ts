@@ -19,6 +19,7 @@ const INERT_HOSTS = new Set([
   '4byte.sourcify.dev', // viem signature lookup helper, not used
   'ipfs.io',
   'arweave.net', // viem ENS avatar gateways, not used
+  'www.humanoid-traders.com', // company site: link target in the brand bar and footer, never requested
 ]);
 const QIE_HOST = /^(rpc\d(test|main)net|testnet|mainnet|docs)\.qie\.digital$/;
 
