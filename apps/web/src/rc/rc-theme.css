@@ -1,0 +1,47 @@
+/*
+ * Copied from metafrogmeme-droid/keylease@0bcc710d7fd425cab908388ef8aac5810f7c4bd8 (apps/web/app/rc-theme.css), MIT,
+ * reused with the owner's permission. Unchanged apart from this note and prettier formatting.
+ */
+/*
+ * Theme A, "Void": deep black with the RUNECLAW cyan (#030409 / #3fb6ff from the media-kit brand guide).
+ * A theme is only this file. Swap it and nothing else changes.
+ */
+:root {
+  color-scheme: dark;
+
+  --rc-bg: #030409;
+  --rc-raised: #0a0e18;
+  --rc-surface: #0d1320;
+  --rc-surface-2: #151d30;
+  --rc-line: #1f2b45;
+  --rc-control: #5a74aa; /* border of inputs and buttons, 3:1 against every surface */
+  --rc-line-strong: #34476e;
+
+  --rc-text: #eaf2ff;
+  --rc-muted: #a9b8d0;
+  --rc-accent: #3fb6ff;
+  --rc-accent-hi: #8fd9ff;
+  --rc-accent-deep: #1b6aa8;
+  --rc-on-accent: #031018;
+  --rc-link: #8fd9ff;
+
+  --rc-radius: 0.75rem;
+  --rc-radius-lg: 1rem;
+  --rc-radius-pill: 999px;
+
+  --rc-card-bg: linear-gradient(180deg, rgba(21, 29, 48, 0.92), rgba(13, 19, 32, 0.92));
+  --rc-card-border: var(--rc-line);
+  --rc-card-shadow: 0 1px 0 rgba(143, 217, 255, 0.06) inset, 0 12px 32px -16px rgba(0, 0, 0, 0.8);
+  --rc-card-blur: none;
+  --rc-btn-bg: linear-gradient(135deg, #8fd9ff 0%, #3fb6ff 55%, #2a8fe0 100%);
+  --rc-btn-glow: 0 0 0 1px rgba(143, 217, 255, 0.5), 0 8px 28px -8px rgba(63, 182, 255, 0.65);
+  --rc-title-gradient: linear-gradient(100deg, #eaf2ff 20%, #8fd9ff 70%, #3fb6ff 100%);
+  --rc-glow: rgba(63, 182, 255, 0.55);
+  --rc-mark-opacity: 0.2;
+  --rc-focus: #8fd9ff;
+  --rc-backdrop:
+    radial-gradient(52rem 26rem at 50% -9rem, rgba(63, 182, 255, 0.28), transparent 70%),
+    radial-gradient(28rem 20rem at 105% 18%, rgba(27, 106, 168, 0.32), transparent 70%),
+    linear-gradient(rgba(143, 217, 255, 0.05) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(143, 217, 255, 0.05) 1px, transparent 1px) 0 0 / 44px 44px;
+}

@@ -25,14 +25,9 @@ export function NetworkPage({ network, data }: { network: NetworkInfo; data: Net
     <>
       <div className="overview">
         <div className="overview-main">
-          <section className="card hero">
+          <section className="card">
             <p className="kicker kicker-accent">On-chain track record</p>
-            <h1 className="page-title">{`Proof of Call on ${network.name}`}</h1>
-            <p className="lead">
-              Calls are sealed on chain as a hash before their outcome is known, then revealed and scored by the
-              contract against the {network.key === 'mainnet' ? 'QIE Oracle' : 'feed'} prices. Nobody can edit, drop or
-              cherry-pick them.
-            </p>
+            <h2 className="page-title">{`Proof of Call on ${network.name}`}</h2>
             <dl className="facts">
               <dt>Contract</dt>
               <dd>
@@ -63,10 +58,10 @@ export function NetworkPage({ network, data }: { network: NetworkInfo; data: Net
         <div className="overview-side">
           {data.status === 'loading' && !index ? (
             <div className="stats" aria-hidden="true">
-              <div className="skeleton" />
-              <div className="skeleton" />
-              <div className="skeleton" />
-              <div className="skeleton" />
+              <div className="skeleton rc-shimmer" />
+              <div className="skeleton rc-shimmer" />
+              <div className="skeleton rc-shimmer" />
+              <div className="skeleton rc-shimmer" />
             </div>
           ) : null}
           {data.status === 'loading' ? <Loading text={data.progress ?? 'Reading calls from the chain…'} /> : null}

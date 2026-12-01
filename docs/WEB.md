@@ -14,15 +14,22 @@ database, no server keys, no analytics and no third-party scripts or fonts.
 | `#/call/...?feed=..&dir=..&salt=..` | Reveal link: the proof page plus the opening, which only the publisher's `poc share` produces after the horizon |
 | `#/about` | How it works |
 
-**Layout:** a dark terminal theme (system fonts, no light default). A sticky header carries the brand, the network
-switch with the active network as a pill (for example `QIE Mainnet · 1990`), the contract address and the wallet. On
-desktop the overview has two columns: chain facts and a **Seal a Call** card on the left, the stat tiles and the latest
-calls ledger on the right, then the publishers table. On a phone it is a single column. The Seal a Call card only
-builds the publisher's `poc seal` command; sealing stays in the CLI and nothing is signed for it in the browser.
-Addresses and hashes are shown truncated with a copy button. A revealed call shows its re-check as pass/fail rows,
-with the Foundry line in a terminal block.
+**Layout:** the RUNECLAW "Void" look shared with KeyLease (dark only, system fonts, `--rc-*` design tokens in
+`apps/web/src/rc/`). Every page has the same chrome, top to bottom: a sticky network banner with the selected network,
+its chain id and the full contract address (for example `QIE MAINNET · 1990`, in its own colour on mainnet and amber on
+test networks); the RUNECLAW wordmark with the product name; the title and one-paragraph lead; a **Start in three
+steps** strip (Connect, Seal a Call, Verify / Reveal) whose current and done marks follow the wallet and the call in
+view; a collapsed **How it works / Help** panel (`#/about` opens it); the wallet control and the network switch; then
+the page itself, the public notice and the footer. Pages are a single column. The Seal a Call card only builds the
+publisher's `poc seal` command; sealing stays in the CLI and nothing is signed for it in the browser. Addresses and
+hashes are shown truncated with a copy button. A revealed call shows its re-check as pass/fail rows, with the Foundry
+line in a terminal block.
 
-The network switch in the header lists Testnet, and Mainnet once its deployment record exists. Mainnet becomes the
+The wordmark and rune mark in `apps/web/public/runeclaw/` and the three `rc-*.css` files are copied from KeyLease
+(`metafrogmeme-droid/keylease@0bcc710`, MIT). They are served from the app's own origin: no web fonts and no
+third-party hosts.
+
+The network switch lists Testnet, and Mainnet once its deployment record exists. Mainnet becomes the
 default as soon as `deployments/qie-mainnet-1990.json` is in the build. Before that, the mainnet page says "not
 deployed yet".
 
