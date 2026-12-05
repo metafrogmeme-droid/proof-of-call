@@ -48,6 +48,17 @@ function serve(dir: string): Promise<{ server: Server; url: string }> {
   });
 }
 
+/**
+ * Full-page screenshot for the docs (POC_SCREENSHOTS). The network banner is sticky, so the page is scrolled back to
+ * the top first: otherwise the banner is painted wherever the last click scrolled to.
+ */
+async function capture(page: Page, dir: string, name: string): Promise<void> {
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  await page.screenshot({ path: join(dir, name), fullPage: true });
+}
+
 async function injectWallet(page: Page, anvil: Anvil, account: Address): Promise<void> {
   await page.exposeFunction('__pocWallet', async (method: string, params: unknown[]) => {
     if (method === 'eth_requestAccounts' || method === 'eth_accounts') return [account];
@@ -135,7 +146,7 @@ describe('web app end to end (built bundle, Chromium, anvil)', () => {
     await page.getByText('Proof of Call on Local anvil').waitFor();
     await page.locator('.stat', { hasText: 'Sealed calls' }).locator('.stat-value', { hasText: '2' }).waitFor();
     await page.getByText('Everything here is public on the QIE blockchain.').waitFor();
-    if (shots) await page.screenshot({ path: join(shots, 'network.png'), fullPage: true });
+    if (shots) await capture(page, shots, 'network.png');
     await page.close();
   });
 
@@ -160,7 +171,7 @@ describe('web app end to end (built bundle, Chromium, anvil)', () => {
     await page.getByText(/The opening matches the sealed commitment: BTC UP/).waitFor();
     await page.getByRole('button', { name: 'Connect wallet' }).click();
     await page.getByRole('button', { name: 'Browser wallet' }).click();
-    if (shots) await page.screenshot({ path: join(shots, 'reveal.png'), fullPage: true });
+    if (shots) await capture(page, shots, 'reveal.png');
     await page.getByRole('button', { name: 'Reveal (public)' }).click();
     // After the receipt the page reloads the chain data and replaces the reveal panel with the result.
     await page.locator('.facts', { hasText: 'Outcome' }).getByText('HIT', { exact: true }).waitFor({ timeout: 30_000 });
@@ -168,7 +179,7 @@ describe('web app end to end (built bundle, Chromium, anvil)', () => {
     await page.locator('.checks li.ok', { hasText: 'Commitment' }).waitFor({ timeout: 30_000 });
     await page.locator('.checks li.ok', { hasText: 'Entry round' }).waitFor();
     await page.locator('.checks li.ok', { hasText: 'Exit round' }).waitFor();
-    if (shots) await page.screenshot({ path: join(shots, 'revealed.png'), fullPage: true });
+    if (shots) await capture(page, shots, 'revealed.png');
     expect(errors.filter((e) => !e.includes('favicon'))).toEqual([]);
     await page.close();
   });
@@ -188,7 +199,7 @@ describe('web app end to end (built bundle, Chromium, anvil)', () => {
       .waitFor({ timeout: 30_000 });
     await page.getByText('Verifier wallets (1)').waitFor();
     await page.getByText(/1 reveal, 1 expiry/).waitFor();
-    if (shots) await page.screenshot({ path: join(shots, 'publisher-mobile.png'), fullPage: true });
+    if (shots) await capture(page, shots, 'publisher-mobile.png');
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(width).toBeLessThanOrEqual(390); // no horizontal page scroll on a phone
     await page.close();
