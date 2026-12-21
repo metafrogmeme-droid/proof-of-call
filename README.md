@@ -150,11 +150,11 @@ entry served as a design reference only. No code from it is reused (`docs/DESIGN
 | `script/` | Testnet deploy (`deploy.sh`, `Deploy.s.sol`), mainnet deploy for the owner (`deploy-mainnet.ps1`), post-deploy check (`Check.s.sol`), feed cadence probe (`FeedCadence.s.sol`), shared guards |
 | `test/` | Contract, deploy-script and Pester tests |
 | `packages/core/` | TypeScript library shared by the CLI and the web app: ABI, networks, commitments, round proofs, openings, read layer |
-| `packages/cli/` | Publisher CLI `poc` (`docs/CLI.md`) |
+| `packages/cli/` | Publisher CLI `poc` (`docs/CLI.md`), including the unattended reveal keeper and expiry sweeper `poc keeper` (`docs/KEEPER.md`) |
 | `apps/web/` | Static web app (`docs/WEB.md`) |
 | `deployments/` | Deployment records (testnet live; mainnet config, plus the record after the owner's deploy) |
 | `scripts/` | ABI generator, local demo chain |
-| `docs/` | `DESIGN.md`, `THREAT_MODEL.md`, `AUDIT.md`, `DEPLOY.md`, `MAINNET.md`, `CLI.md`, `READ_LAYER.md`, `WEB.md`, `presentation/` |
+| `docs/` | `DESIGN.md`, `THREAT_MODEL.md`, `AUDIT.md`, `DEPLOY.md`, `MAINNET.md`, `CLI.md`, `KEEPER.md`, `READ_LAYER.md`, `WEB.md`, `presentation/` |
 | `VERIFY.md` | Blockscout source verification commands (run only on the owner's decision) |
 
 Licence: MIT (see `LICENSE`).

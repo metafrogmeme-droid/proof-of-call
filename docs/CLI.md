@@ -26,6 +26,9 @@ Revealing publishes them for good, together with the entry and exit prices and t
 
 Horizons are **4h** and **12h** (owner decision, 22 Nov 2026). Assets are **BTC** and **ETH**.
 
+Unattended reveals, the expiry sweeper, server-side sealing and the daily reconciliation are `poc keeper ...`: see
+`docs/KEEPER.md`.
+
 ## Install (once)
 
 1. **Node.js 22 LTS** (`winget install OpenJS.NodeJS.LTS`, or the installer from nodejs.org). Check: `node --version`.
@@ -118,6 +121,9 @@ maxGap has passed. Mainnet uses the real QIE Oracle feeds, which nobody here can
   tried in turn. Mainnet and testnet RPCs must be `https://`.
 - Mainnet seals need verified feed addresses (`deployments/qie-mainnet-1990.config.json`). Every mainnet transaction asks
   for confirmation, and `--yes` is refused on mainnet.
+- Mainnet seals are refused when the feed's latest round is older than 30 minutes (`--max-feed-age` changes the limit;
+  `poc keeper feed-check --network mainnet` shows the current age). The entry price is the first round after the seal, so
+  a silent feed means an unknown entry.
 - Every transaction is simulated first. After mining, sender, contract, calldata, status and the expected event are checked.
 - Arguments are validated before the vault password is asked for.
 
@@ -129,6 +135,7 @@ maxGap has passed. Mainnet uses the real QIE Oracle feeds, which nobody here can
 | `wrong vault password, or the vault file is damaged` | Retry the password. If the file is damaged, open the `.bak` copy with `--vault` |
 | `the horizon has not passed yet` | Wait for the printed target time |
 | `the feed has no round after the target yet` | Try again after the printed time (the oracle updates irregularly) |
+| `stale feed: ... refusing to seal` | The oracle has not updated for 30 minutes. Try again later; nothing was stored or sent |
 | `the reveal window closed` | Too late: the call can only be expired (a MISS) |
 | `Select account 0x... in the wallet` (signing page) | Switch MetaMask to the publisher account and click again |
 | `no answer from the browser within 10 min` | If you confirmed in the wallet, check its activity, then run `list` before retrying |

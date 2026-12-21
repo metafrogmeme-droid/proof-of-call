@@ -2,6 +2,7 @@ export * from './abi.js';
 export * from './calls.js';
 export * from './chains.js';
 export * from './commitment.js';
+export * from './freshness.js';
 export * from './networks.js';
 export * from './opening.js';
 export * from './read.js';

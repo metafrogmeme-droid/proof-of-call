@@ -1,7 +1,9 @@
 import {
+  assertFeedFresh,
   callIdToLabel,
   callRoute,
   computeCommitment,
+  contractFeedReader,
   directionName,
   feedFor,
   formatDuration,
@@ -29,6 +31,8 @@ export interface SealOptions {
   label?: string | undefined;
   labelPrefix: string;
   revealWindow: bigint;
+  /** Seconds. When set, the seal is refused if the feed's latest round is older (stale-feed guard). */
+  maxFeedAge?: bigint | undefined;
   yes: boolean;
 }
 
@@ -69,6 +73,11 @@ export async function seal(ctx: Ctx, signer: Signer, vault: Vault, o: SealOption
     args: [feed.address, now],
   });
   if (!allowed) throw new Error(`${feed.pair} (${feed.address}) is not on the ProofOfCall allowlist`);
+  if (o.maxFeedAge !== undefined) {
+    // The entry price is the first round after the seal: a silent feed means an entry nobody can foresee, or a VOID.
+    const wall = BigInt(Math.floor(Date.now() / 1000));
+    await assertFeedFresh(contractFeedReader(ctx.client, feed.address), wall > now ? wall : now, o.maxFeedAge);
+  }
 
   let label: string;
   let callId: Hex;
