@@ -1,0 +1,54 @@
+{
+  "_note": "Example for QIE mainnet. Copy outside the repository (e.g. /etc/poc-keeper/keeper.json), replace every 0xREPLACE_WITH_..._ADDRESS placeholder with the real EOA (the keeper refuses to start until you do), and adjust the paths. This file holds no secrets: only addresses and the paths of secret files.",
+  "chainId": 1990,
+  "contract": "0x1A65F498f185faDe788204F1f67Be1aCAaE3E079",
+  "stateDir": "/var/lib/poc-keeper/state",
+  "sender": {
+    "_note": "Gas-only EOA that sends reveal() and expire(). Never a sealer key.",
+    "address": "0xREPLACE_WITH_KEEPER_SENDER_ADDRESS",
+    "keystore": "/etc/poc-keeper/keystores/keeper",
+    "passwordFile": "/run/credentials/poc-keeper.service/keeper-password"
+  },
+  "publishers": [
+    {
+      "name": "v2.1",
+      "prefix": "RC",
+      "address": "0xREPLACE_WITH_RC_SEALER_ADDRESS",
+      "store": "/var/lib/poc-openings/rc",
+      "keyFile": "/run/credentials/poc-keeper.service/rc-store-key"
+    },
+    {
+      "name": "S3",
+      "prefix": "S3",
+      "address": "0xREPLACE_WITH_S3_SEALER_ADDRESS",
+      "store": "/var/lib/poc-openings/s3",
+      "keyFile": "/run/credentials/poc-keeper.service/s3-store-key"
+    },
+    {
+      "name": "S4",
+      "prefix": "S4",
+      "address": "0xREPLACE_WITH_S4_SEALER_ADDRESS",
+      "store": "/var/lib/poc-openings/s4",
+      "keyFile": "/run/credentials/poc-keeper.service/s4-store-key"
+    },
+    {
+      "name": "AudaceFi",
+      "prefix": "AF",
+      "address": "0xREPLACE_WITH_AF_SEALER_ADDRESS",
+      "store": "/var/lib/poc-openings/af",
+      "keyFile": "/run/credentials/poc-keeper.service/af-store-key"
+    },
+    {
+      "name": "ChartReader",
+      "prefix": "CR",
+      "address": "0xREPLACE_WITH_CR_SEALER_ADDRESS",
+      "store": "/var/lib/poc-openings/cr",
+      "keyFile": "/run/credentials/poc-keeper.service/cr-store-key"
+    }
+  ],
+  "alertCommands": [["/usr/local/bin/poc-alert"]],
+  "feedMaxAge": "30m",
+  "ghostAfter": "30m",
+  "receiptTimeout": "3m",
+  "maxHeadAge": "10m"
+}

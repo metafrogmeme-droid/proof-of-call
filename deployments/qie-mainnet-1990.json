@@ -42,5 +42,11 @@
       "address": "0x4bb7012Fbc79fE4Ae9B664228977b442b385500d"
     }
   ],
-  "explorerVerified": false
+  "explorerVerified": true,
+  "explorerVerification": {
+    "verifier": "Blockscout",
+    "verifiedAt": "2026-11-27T11:54:19Z",
+    "match": "full",
+    "api": "https://mainnet.qie.digital/api/v2/smart-contracts/0x1A65F498f185faDe788204F1f67Be1aCAaE3E079"
+  }
 }

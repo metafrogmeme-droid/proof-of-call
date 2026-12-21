@@ -77,3 +77,6 @@ curl -s https://testnet.qie.digital/api/v2/smart-contracts/0xb6567DB95934ec74fab
 
 (mainnet: `https://mainnet.qie.digital/api/v2/smart-contracts/<address>`). Then set `"explorerVerified": true` in
 the deployment record and commit it.
+
+Mainnet `ProofOfCall` (`0x1A65F498f185faDe788204F1f67Be1aCAaE3E079`) was verified on Blockscout on 27 Nov 2026 (full
+match); `deployments/qie-mainnet-1990.json` records it under `explorerVerified` and `explorerVerification`.

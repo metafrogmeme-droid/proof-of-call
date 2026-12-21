@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
 import {
   ASSETS,
+  DEFAULT_MAX_FEED_AGE,
   DEFAULT_REVEAL_WINDOW,
   parseDirection,
   parseDuration,
@@ -17,6 +18,7 @@ import {
   type NetworkKey,
 } from '@proof-of-call/core';
 import { openNetwork, DEFAULT_DEPLOYMENTS_DIR, type Ctx } from './context.js';
+import { CheckFailedError, UsageError } from './errors.js';
 import { terminalIo, type Io } from './io.js';
 import { makeSigner } from './signers/index.js';
 import { MIN_PASSWORD_LENGTH, Vault } from './vault.js';
@@ -26,6 +28,7 @@ import { expire } from './commands/expire.js';
 import { list } from './commands/list.js';
 import { exportOpening, share } from './commands/share.js';
 import { info } from './commands/info.js';
+import { keeperCommand } from './commands/keeper.js';
 import { mockPush } from './commands/mockPush.js';
 
 const HELP = `poc: Proof of Call publisher CLI
@@ -36,7 +39,7 @@ Commands
   info                         contract, owner, defaults, feeds and latest prices (read-only)
   seal                         seal a new call (salt stored in your encrypted vault first)
       --asset BTC|ETH --direction up|down --horizon 4h|12h --from <publisher>
-      [--label RC-0001] [--label-prefix RC] [--reveal-window 24h]
+      [--label RC-0001] [--label-prefix RC] [--reveal-window 24h] [--max-feed-age 30m]
   reveal <label|callId>        reveal and score a call after its horizon (from the vault, or --opening <file>)
       --from <sender> [--publisher <addr>] [--opening <file>]
   expire <label|callId>        close an unrevealed call after its deadline (anyone; counts as a MISS)
@@ -47,6 +50,19 @@ Commands
   export <label|callId>        write the opening as a JSON file, only after the horizon [--out <file>]
   mock-push                    testnet/local only: push a mock price round (mock admin)
       --asset BTC|ETH --price 65000.12 --from <admin>
+
+Unattended (server): JSON lines, never prompts, signs with keystores named in --config. See docs/KEEPER.md.
+  keeper run                   one cycle: reveal due calls, escalate near deadlines, expire overdue calls
+      --config <file> [--dry-run] [--loop 5m]
+  keeper reconcile             daily: opening store vs Sealed events (ghost seals, missing openings); exit 3 on findings
+      --config <file>
+  keeper seal                  stale-feed guard, opening stored first, nonce queue, Sealed event verified
+      --config <file> --publisher <name|prefix|address> --asset BTC|ETH --direction up|down --horizon 4h|12h
+      [--label S3-0001] [--reveal-window 24h] [--max-feed-age 30m]
+  keeper feed-check            exit 3 when a feed's latest round is older than --max-feed-age (default 30m)
+      [--asset BTC|ETH] [--max-feed-age 30m]
+  keeper keygen --out <file>   new opening store key (0600, never printed)
+  keeper import-vault          copy a laptop vault's openings into the server stores  --config <file> [--vault <file>]
 
 Common options
   --signer browser|account:<keystore>|ledger   how transactions are signed (default: browser)
@@ -75,6 +91,10 @@ const OPTIONS = {
   'base-url': { type: 'string' },
   out: { type: 'string' },
   price: { type: 'string' },
+  config: { type: 'string' },
+  loop: { type: 'string' },
+  'max-feed-age': { type: 'string' },
+  'dry-run': { type: 'boolean' },
   yes: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean' },
@@ -82,7 +102,7 @@ const OPTIONS = {
 
 type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS; allowPositionals: true }>>['values'];
 
-export class UsageError extends Error {}
+export { UsageError };
 
 function need(values: Values, name: keyof Values): string {
   const v = values[name];
@@ -142,6 +162,29 @@ export async function run(argv: readonly string[], io: Io): Promise<void> {
     return;
   }
   const ref = positionals[1];
+  if (command === 'keeper') {
+    return keeperCommand(
+      ref,
+      {
+        network: values.network,
+        rpc: values.rpc,
+        deployments: values.deployments,
+        config: values.config,
+        dryRun: values['dry-run'] === true,
+        loop: values.loop,
+        out: values.out,
+        publisher: values.publisher,
+        asset: values.asset,
+        direction: values.direction,
+        horizon: values.horizon,
+        label: values.label,
+        revealWindow: values['reveal-window'],
+        maxFeedAge: values['max-feed-age'],
+        openVault: async () => unlockVault(vaultPath(values.vault), io, false),
+      },
+      io,
+    );
+  }
   const network = parseNetwork(need(values, 'network'));
   const yes = values.yes === true;
   if (yes && network === 'mainnet') throw new UsageError('--yes is not allowed on mainnet');
@@ -169,6 +212,12 @@ export async function run(argv: readonly string[], io: Io): Promise<void> {
         label: values.label,
         labelPrefix: values['label-prefix'] ?? 'RC',
         revealWindow: values['reveal-window'] ? parseDuration(values['reveal-window']) : DEFAULT_REVEAL_WINDOW,
+        // Mainnet seals are always checked against the oracle's freshness; mock feeds only when asked.
+        maxFeedAge: values['max-feed-age']
+          ? parseDuration(values['max-feed-age'])
+          : network === 'mainnet'
+            ? DEFAULT_MAX_FEED_AGE
+            : undefined,
         yes,
       };
       const path = vaultPath(values.vault);
@@ -238,6 +287,7 @@ if (isMain) {
     (err: unknown) => {
       const message = err instanceof Error ? err.message : String(err);
       io.warn(`error: ${message}`);
+      if (err instanceof CheckFailedError) process.exit(err.exitCode);
       process.exit(err instanceof UsageError || (err as { code?: string }).code?.startsWith('ERR_PARSE_ARGS') ? 2 : 1);
     },
   );

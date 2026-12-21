@@ -101,9 +101,33 @@ earlier HashKey Seal entry was a design reference only and no code from it is us
 | W6 | **XSS through on-chain strings** (labels, feed descriptions) | React escapes everything rendered; wallet icons only accepted as `data:image/` URIs | `pages.test.tsx` |
 | W7 | **Data of another network shown under this one** after switching | Loaded state is keyed by chain id and discarded on mismatch | `useNetworkData` |
 
+## Reveal keeper (unattended reveals, `docs/KEEPER.md`)
+
+The keeper adds a server that holds openings and two kinds of hot key: a gas-only sender, and (only where a strategy
+seals unattended) that strategy's sealer. The contract is unchanged.
+
+| # | Threat | Mitigation | Test |
+|---|---|---|---|
+| K1 | **A due call is not revealed in time** (the 8 expiries of the first 16 mainnet calls) | Loop every 5 to 10 min reveals every due call; alerts at `revealBy - 6h` (high) and `revealBy - 1h` (critical) while a due call is still open; heartbeat file for an outside dead-man's switch | `reveals due calls ...`, `escalates an unrevealed due call at revealBy - 6h and revealBy - 1h ...`, `keeper.alerts.test.ts` |
+| K2 | **A seal that was never mined is recorded as a live call** (RC-0005) | A call is `sealed` only after receipt + `Sealed` event match; otherwise the command fails loudly and the opening stays `prepared`; daily reconciliation reports `ghost_opening` | `a seal that is never mined is not recorded as sealed`, `keeper.reconcile.test.ts` |
+| K3 | **Opening lost or missing on the server**: the call expires as a MISS | Stored (atomic, fsynced) before the seal is sent; never deleted or overwritten; `opening_missing` alert while the call is still waiting; `missing_opening` in reconciliation | `keeper.store.test.ts`, `finds a call that was sealed without an opening long before it is due` |
+| K4 | **Opening store stolen or edited** (direction known before the horizon; reveal sabotaged) | AES-256-GCM per call, file name bound as AAD, key file outside the repo with mode 0600, one key and directory per strategy; a decrypted opening must hash to the on-chain commitment before use | `rejects another key, edited bytes and a renamed file ...`, `is created 0600, never overwritten ...`, `reports a call sealed on chain with another commitment ...` |
+| K5 | **Secrets in logs, alerts or the process list** | Salts blanked by a redactor in every line and alert; asset and direction of unrevealed calls not logged; errors built from revert reasons only; keys read from files, passwords passed as file paths; store keys print only a fingerprint. Reveal calldata is in `cast`'s arguments only after the horizon | `never wrote a salt to the log or to an alert ...`, `never shows the key when printed, logged or serialised` |
+| K6 | **Keeper compromise costs a sealer key** | `reveal`/`expire` are sent from a separate gas-only EOA; the config refuses a sender that is a publisher; sealer keystores are optional and one per strategy, so one strategy's server cannot seal for another | `refuses to reveal from a sealer key`, `keeps strategies isolated ...` |
+| K7 | **Nonce drift, double sends, a dropped transaction** | One serial queue per EOA; nonce from `eth_getTransactionCount(pending)` before each send, re-synced after an error, one retry only if the node disagrees; unconfirmed transactions block the EOA for the cycle; pending backlog blocks sending (`sender_backlog`); a state directory lock prevents two keepers | `keeper.nonce.test.ts`, `nonce re-sync: recovers ...`, `refuses to start a second keeper ...` |
+| K8 | **A transaction that reverts or does something else** | `eth_call` dry run before every `reveal`, `expire` and `seal`; mined sender, contract, calldata, status and event are checked; `cast` signs with `--chain` and an explicit nonce | `reveals due calls: ... eth_call dry run ...`, `expiry sweeper: dry-runs and expires ...`, `only accepts a mined transaction that is exactly the prepared one ...` |
+| K9 | **Sealing on a stale oracle** (entry price is a later, unknown round; long gaps end in VOID) | Seals are refused when the latest round is older than 30 min, in the future, non-positive or unreadable; applied in `keeper seal` and in `poc seal` on mainnet | `freshness.test.ts`, `stale-feed guard: refuses to seal ...`, `poc seal (interactive path) applies the same stale-feed guard` |
+| K10 | **RPC lies or lags** (dropped events, old head) | Event count cross-checked against `scorecard()`; `chain_head_stale` alert; the chain's `getCall` decides each call's state; time is the later of chain time and wall clock for guards | `reports when the event scan disagrees with the contract scorecard` |
+| K11 | **Alert hook fails or is abused** | Hooks are argv arrays with an absolute path, no shell, alert on stdin, timeout; a failed delivery is retried next cycle; alerts are also log lines | `runs the program without a shell ...`, `sends an alert again on the next cycle when a hook failed ...` |
+| K12 | **Config or keystore mix-up** (wrong contract, wrong address, readable password file) | Config chain and contract must match the network record; keystore address compared with the configured one before use; group/world-readable key and password files refused; unknown config keys refused; mainnet RPC must be `https://` | `refuses a config for another contract, a wrong keystore address and a readable password file` |
+
+Accepted for v1: a thief of the sender keystore can spend its gas and delay reveals (alerts K1 fire) but cannot change an
+outcome; a thief of a sealer keystore can seal calls under that strategy until the key is rotated (the reason for one
+EOA per strategy); stuck transactions are replaced by hand (`docs/KEEPER.md`, "Stuck sender").
+
 ## Out of scope for Q1 / open items
 
 - External audit and static analysis (Slither/Mythril): not done; see `docs/AUDIT.md`. Publisher CLI: `docs/CLI.md` (Q5); read layer: `docs/READ_LAYER.md` (Q6); web app: `docs/WEB.md` (Q7).
 - Phase-encoded round ids across a phase boundary (see DESIGN known limitations).
 - QIE's EVM level is undocumented; the Q2 probe found Shanghai level on testnet and mainnet (see `docs/DEPLOY.md`). We keep `paris`.
-- Explorer source verification: `VERIFY.md` (the owner's decision). The mainnet runbook is `docs/MAINNET.md` (Q4).
+- Explorer source verification: `VERIFY.md`. Mainnet `ProofOfCall` is verified on Blockscout since 27 Nov 2026. The mainnet runbook is `docs/MAINNET.md` (Q4).
